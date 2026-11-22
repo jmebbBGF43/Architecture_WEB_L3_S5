@@ -1,0 +1,232 @@
+<?php
+
+declare(strict_types=1);
+
+namespace app\controllers;
+
+use Yii;
+use app\models\ContactForm;
+use app\models\LoginForm;
+use app\models\Produit;
+use app\models\Internaute;
+use app\models\Voyage;
+use app\models\Reservation;
+use app\models\Trajet;
+use app\models\MarqueVehicule;
+use app\models\TypeVehicule;
+use app\models\RechercheVoyageForm;
+use yii\captcha\CaptchaAction;
+use yii\filters\AccessControl;
+use yii\filters\VerbFilter;
+use yii\base\Security;
+use yii\mail\MailerInterface;
+use yii\web\Controller;
+use yii\web\ErrorAction;
+use yii\web\Response;
+use yii\web\NotFoundHttpException;
+
+class SiteController extends Controller
+{
+    public function __construct(
+        $id,
+        $module,
+        private readonly MailerInterface $mailer,
+        private readonly Security $security,
+        $config = [],
+    ) {
+        parent::__construct($id, $module, $config);
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function behaviors(): array
+    {
+        return [
+            'access' => [
+                'class' => AccessControl::class,
+                'only' => ['logout'],
+                'rules' => [
+                    [
+                        'actions' => ['logout'],
+                        'allow' => true,
+                        'roles' => ['@'],
+                    ],
+                ],
+            ],
+            'verbs' => [
+                'class' => VerbFilter::class,
+                'actions' => [
+                    'logout' => ['post'],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function actions(): array
+    {
+        return [
+            'error' => [
+                'class' => ErrorAction::class,
+            ],
+            'captcha' => [
+                'class' => CaptchaAction::class,
+                'fixedVerifyCode' => YII_ENV_TEST ? 'testme' : null,
+                'transparent' => true,
+            ],
+        ];
+    }
+    /**
+     * Displays homepage.
+     *
+     * @return string
+     */
+    public function actionIndex(): string
+    {
+        return $this->render('index');
+    }
+
+    /**
+     * Login action.
+     *
+     * @return Response|string
+     */
+    public function actionLogin(): Response|string
+    {
+        if (!Yii::$app->user->isGuest) {
+            return $this->goHome();
+        }
+
+        $model = new LoginForm($this->security);
+
+        if ($model->load($this->request->post()) && $model->login()) {
+            return $this->goBack();
+        }
+
+        $model->password = '';
+
+        return $this->render('login', ['model' => $model]);
+    }
+
+    /**
+     * Logout action.
+     *
+     * @return Response
+     */
+    public function actionLogout(): Response
+    {
+        Yii::$app->user->logout();
+
+        return $this->goHome();
+    }
+
+    /**
+     * Displays contact page.
+     *
+     * @return Response|string
+     */
+    public function actionContact(): Response|string
+    {
+        $model = new ContactForm();
+
+        $contact = $model->load($this->request->post()) && $model->contact(
+            $this->mailer,
+            Yii::$app->params['adminEmail'],
+            Yii::$app->params['senderEmail'],
+            Yii::$app->params['senderName'],
+        );
+
+        if ($contact) {
+            Yii::$app->session->setFlash(
+                'success',
+                'Thank you for contacting us. We will respond to you as soon as possible.',
+            );
+
+            return $this->refresh();
+        }
+
+        return $this->render('contact', ['model' => $model]);
+    }
+
+    /**
+     * Displays about page.
+     *
+     * @return string
+     */
+    public function actionAbout(): string
+    {
+        return $this->render('about');
+    }
+
+    public function actionMapage($message = 'Hello World'): string
+    {
+        $model = new Produit();
+        return $this->render('mapage', [
+            'message' => $message,
+            'produits' => $model->produits
+        ]);
+    }
+
+    public function actionTest($pseudo = 'Fourmi', $idTrajet = 355, $idVoyage = 14, $depart = 'Amiens', $arrivee = 'Angers')
+    {
+        $internaute = Internaute::getUserByIdentifiant($pseudo);
+        $voyagelist = Voyage::getVoyagesByTrajetId($idTrajet);
+        $reservation = Reservation::getReservationsByVoyageId($idVoyage);
+        $trajet = Trajet::getTrajet($depart, $arrivee);
+        if ($internaute === null) {
+            throw new NotFoundHttpException("L'internaute '$pseudo' n'existe pas dans la base");
+        }
+        if ($voyagelist === null) {
+            throw new NotFoundHttpException("Aucun voyage associer à ce trajet");
+        }
+        if ($reservation === null) {
+            throw new NotFoundHttpException("Aucune réservations associer à ce voyage");
+        }
+        if ($trajet === null) {
+            throw new NotFoundHttpException("Aucun Trajet conpatible avec départ '$depart' et arrivee '$arrivee'");
+        }
+        return $this->renderPartial('test', [
+            'internaute' => $internaute,
+            'voyagelist' => $voyagelist,
+            'reservationlist' => $reservation,
+            'trajet' => $trajet
+        ]);
+    }
+
+    public function actionResearch()
+    {
+        $recherche = new RechercheVoyageForm();
+        $voyagesLibre = [];
+        $voyaesTropPassager = [];
+        $voyagesComplet = [];
+        if ($recherche->load(Yii::$app->request->post()) && $recherche->validate()) {
+            $trajet = Trajet::findOne([
+                'depart' => $recherche->depart,
+                'arrivee' => $recherche->arrivee,
+            ]);
+            $done = "done";
+            if ($trajet !== null) {
+                $voyages = Voyage::getAllVoaygesListByTrajetId($trajet->id, $recherche->nbPlace);
+                $voyagesLibre = $voyages[0];
+                $voyaesTropPassager = $voyages[1];
+                $voyagesComplet = $voyages[2];
+            }
+        }
+        return $this->render('research', [
+            'recherche' => $recherche,
+            'voyagesLibre' => $voyagesLibre,
+            'vogaesTropPassager' => $voyaesTropPassager,
+            'voyagesComplet' => $voyagesComplet,
+            'rechercheDone' => isset($done) ? $done : "note_done",
+        ]);
+    }
+
+    public function actionCss()
+    {
+        return $this->render('css');
+    }
+}
+
