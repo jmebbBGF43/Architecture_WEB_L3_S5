@@ -1,0 +1,58 @@
+# phpstorm project files
+.idea
+
+# visual studio code project files
+.vscode
+
+# netbeans project files
+nbproject
+
+# zend studio for eclipse project files
+.buildpath
+.project
+.settings
+
+# windows thumbnail cache
+Thumbs.db
+
+# composer vendor dir
+/vendor
+
+# composer itself is not needed
+composer.phar
+
+# Mac DS_Store Files
+.DS_Store
+
+# phpunit itself is not needed
+phpunit.phar
+# local phpunit config
+/phpunit.xml
+
+tests/_output/*
+tests/_support/_generated
+
+#vagrant folder
+/.vagrant
+
+# Dépendances Composer (lourdes et réinstallables via composer.json / composer.lock)
+/vendor/
+
+# Fichiers générés dynamiquement par Yii (logs, debug, assets publiés)
+/runtime/*
+!/runtime/.gitignore
+/web/assets/*
+!/web/assets/.gitignore
+
+# Identifiants sensibles
+/config/db.php
+/config/test_db.php
+
+# Fichiers d'IDE et d'OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Fichiers temporaires / persos
+projecttree.txt
