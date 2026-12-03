@@ -199,29 +199,49 @@ class SiteController extends Controller
     public function actionResearch()
     {
         $recherche = new RechercheVoyageForm();
-        $voyagesLibre = [];
-        $voyaesTropPassager = [];
-        $voyagesComplet = [];
-        if ($recherche->load(Yii::$app->request->post()) && $recherche->validate()) {
-            $trajet = Trajet::findOne([
-                'depart' => $recherche->depart,
-                'arrivee' => $recherche->arrivee,
-            ]);
-            $done = "done";
-            if ($trajet !== null) {
-                $voyages = Voyage::getAllVoaygesListByTrajetId($trajet->id, $recherche->nbPlace);
-                $voyagesLibre = $voyages[0];
-                $voyaesTropPassager = $voyages[1];
-                $voyagesComplet = $voyages[2];
+        if (Yii::$app->request->isAjax) {
+            Yii::$app->response->format = Response::FORMAT_JSON;
+
+            $voyagesLibre = [];
+            $voyaesTropPassager = [];
+            $voyagesComplet = [];
+            $message = "Veuillez vérifier les champs saisie";
+            if ($recherche->load(Yii::$app->request->post()) && $recherche->validate()) {
+                $trajet = Trajet::findOne([
+                    'depart' => $recherche->depart,
+                    'arrivee' => $recherche->arrivee,
+                ]);
+                $message = "Voyage non trouvé";
+                if ($trajet !== null) {
+                    $voyages = Voyage::getAllVoaygesListByTrajetId($trajet->id, $recherche->nbPlace);
+                    $voyagesLibre = $voyages[0];
+                    $voyaesTropPassager = $voyages[1];
+                    $voyagesComplet = $voyages[2];
+                    if(count($voyagesLibre) + count($voyaesTropPassager) + count($voyagesComplet) > 0) {
+                        $message= "Voyage trouvé";
+                    } else {
+                        $message = "Aucnune correspondance pour ce voyage";
+                    }
+                }
             }
+
+            $html = $this->renderPartial('result', [
+                'recherche' => $recherche,
+                'voyagesLibre' => $voyagesLibre,
+                'vogaesTropPassager' => $voyaesTropPassager,
+                'voyagesComplet' => $voyagesComplet,
+            ]);
+
+            return [
+                'html' => $html,
+                'message' => $message,
+                'type' => $message === "Voyage trouvé" ? 'alert-success' : 'alert-warning',
+            ];
+        } else {
+            return $this->render('research', [
+                'recherche' => $recherche,
+            ]);
         }
-        return $this->render('research', [
-            'recherche' => $recherche,
-            'voyagesLibre' => $voyagesLibre,
-            'vogaesTropPassager' => $voyaesTropPassager,
-            'voyagesComplet' => $voyagesComplet,
-            'rechercheDone' => isset($done) ? $done : "note_done",
-        ]);
     }
 
     public function actionCss()

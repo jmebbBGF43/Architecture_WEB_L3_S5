@@ -28,10 +28,7 @@ class AppAsset extends AssetBundle
     public $css = [
         'css/site.css',
     ];
-    public $js = [];
-    public $jsOptions = [
-        'position' => View::POS_HEAD,
-    ];
+    public $js = ['js/research.js'];
     public $depends = [
         YiiAsset::class,
         BootstrapAsset::class,

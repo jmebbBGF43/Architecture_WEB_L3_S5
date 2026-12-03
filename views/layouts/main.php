@@ -29,6 +29,7 @@ $this->render('_head');
             <?= Breadcrumbs::widget(['links' => $this->params['breadcrumbs']]) ?>
         <?php endif ?>
         <?= Alert::widget() ?>
+        <div id="bandeau-notification" class="mt-3 alert d-none" role="alert"></div>
         <?= $content ?>
     </div>
 </main>
