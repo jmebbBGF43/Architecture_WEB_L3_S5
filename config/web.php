@@ -34,7 +34,7 @@ $config = [
             'class' => \yii\caching\FileCache::class,
         ],
         'user' => [
-            'identityClass' => \app\models\User::class,
+            'identityClass' => \app\models\Internaute::class,
             'enableAutoLogin' => true,
         ],
         'errorHandler' => [

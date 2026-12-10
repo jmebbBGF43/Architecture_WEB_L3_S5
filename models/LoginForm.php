@@ -11,15 +11,15 @@ use yii\base\Security;
 /**
  * LoginForm is the model behind the login form.
  *
- * @property-read User|null $user
+ * @property-read Internaute|null $internaute
  */
 class LoginForm extends Model
 {
-    public string $username = '';
+    public string $pseudo = '';
     public string $password = '';
     public bool $rememberMe = true;
-    private User|null $_user = null;
-    private bool $_userLoaded = false;
+    private Internaute|null $internaute = null;
+    private bool $internauteLoaded = false;
     public function __construct(private readonly Security $security, $config = [])
     {
         parent::__construct($config);
@@ -32,7 +32,7 @@ class LoginForm extends Model
     {
         return [
             // username and password are both required
-            [['username', 'password'], 'required'],
+            [['pseudo', 'password'], 'required', 'message' => 'Ce champ est requis'],
             // rememberMe must be a boolean value
             ['rememberMe', 'boolean'],
             // password is validated by validatePassword()
@@ -50,9 +50,9 @@ class LoginForm extends Model
     public function validatePassword(string $attribute, array|null $params): void
     {
         if (!$this->hasErrors()) {
-            $user = $this->getUser();
+            $internaute = $this->getInternaute();
 
-            if (!$user || !$user->validatePassword($this->password)) {
+            if (!$internaute || !$internaute->validatePassword($this->password)) {
                 $this->addError($attribute, 'Incorrect username or password.');
             }
         }
@@ -65,24 +65,24 @@ class LoginForm extends Model
     public function login(): bool
     {
         if ($this->validate()) {
-            return Yii::$app->user->login($this->getUser(), $this->rememberMe ? 3600 * 24 * 30 : 0);
+            return Yii::$app->user->login($this->getInternaute(), $this->rememberMe ? 3600 * 24 * 30 : 0);
         }
 
         return false;
     }
 
     /**
-     * Finds user by [[username]]
+     * Finds user by [[pseudo]]
      *
-     * @return User|null
+     * @return Internaute|null
      */
-    public function getUser(): User|null
+    public function getInternaute(): Internaute|null
     {
-        if (!$this->_userLoaded) {
-            $this->_user = User::findByUsername($this->username);
-            $this->_userLoaded = true;
+        if (!$this->internauteLoaded) {
+            $this->internaute = Internaute::getUserByIdentifiant($this->pseudo);
+            $this->internauteLoaded = true;
         }
 
-        return $this->_user;
+        return $this->internaute;
     }
 }

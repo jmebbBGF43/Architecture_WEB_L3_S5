@@ -92,23 +92,41 @@ class SiteController extends Controller
     /**
      * Login action.
      *
-     * @return Response|string
+     * @return Response|string|array|caca
      */
-    public function actionLogin(): Response|string
+    public function actionLogin():Response|string|array
     {
-        if (!Yii::$app->user->isGuest) {
-            return $this->goHome();
-        }
-
         $model = new LoginForm($this->security);
+        $message = "";
+        $type = 'd-none';
+        $load = $model->load($this->request->post());
 
-        if ($model->load($this->request->post()) && $model->login()) {
-            return $this->goBack();
+        if (Yii::$app->request->isAjax) {
+            Yii::$app->response->format = Response::FORMAT_JSON;
+            if (!Yii::$app->user->isGuest) {
+                return ['redirect' => Yii::$app->user->getReturnUrl(Yii::$app->homeUrl)];
+            }
+            if ($load && $model->login()) {
+                return ['redirect' => Yii::$app->user->getReturnUrl(Yii::$app->homeUrl)];
+            }
+            else if($load && !$model->login()) {
+                $message = "Identifiant ou Mot de passe incorrect";
+                $type = 'alert-danger';
+            }
+            else {
+                $message = "Erreur d'authentification";
+                $type = 'alert-danger';
+            }
+            return [
+                'message' => $message,
+                'type' => $type,
+            ];
+        } else {
+            $model->password = '';
+            return $this->render('login', [
+                'model' => $model,
+            ]);
         }
-
-        $model->password = '';
-
-        return $this->render('login', ['model' => $model]);
     }
 
     /**

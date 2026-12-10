@@ -34,23 +34,19 @@ $items = [
         'url' => ['/site/research'],
     ],
     [
-        'label' => 'test',
-        'url' => ['/site/test'],
+        'label' => 'Login',
+        'url' => ['/site/login'],
+        'visible' => Yii::$app->user->isGuest,
     ],
-//    [
-//        'label' => 'Login',
-//        'url' => ['/site/login'],
-//        'visible' => Yii::$app->user->isGuest,
-//    ],
-//    [
-//        'label' => 'Logout (' . Html::encode(Yii::$app->user->identity?->username ?? '') . ')',
-//        'url' => ['/site/logout'],
-//        'linkOptions' => [
-//            'data-method' => 'post',
-//            'class' => 'nav-link logout',
-//        ],
-//        'visible' => !Yii::$app->user->isGuest,
-//    ],
+    [
+        'label' => 'Logout (' . Html::encode(Yii::$app->user->identity?->pseudo ?? '') . ')',
+        'url' => ['/site/logout'],
+        'linkOptions' => [
+            'data-method' => 'post',
+            'class' => 'nav-link logout',
+        ],
+        'visible' => !Yii::$app->user->isGuest,
+    ],
 ];
 
 ?>
@@ -58,7 +54,7 @@ $items = [
     <?php NavBar::begin(
         [
             //'brandLabel' => Yii::$app->name,
-            'brandLabel' => Html::img('@web/images/CeriCarLogoWhite.svg', ['alt' => 'Yii Framework', 'class' => 'align-text-bottom footer-logo-light', 'height' => '28',],),
+            'brandLabel' => Html::img('@web/images/CeriCarLogoWhite.svg', ['alt' => 'CeriCar', 'class' => 'align-text-bottom header-logo-light', 'height' => '28',],),
             'brandUrl' => Yii::$app->homeUrl,
             'options' => ['class' => 'navbar-expand-md navbar-dark bg-bleu-fonce fixed-top']
         ],

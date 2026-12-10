@@ -12,10 +12,10 @@ class Internaute extends ActiveRecord implements IdentityInterface
         return 'fredouil.internaute';
     }
 
-    public static function getUserByIdentifiant(string $pseudo): Internaute {
+    public static function getUserByIdentifiant(string $pseudo): Internaute | null {
         $internaute = static::findOne(['pseudo' => $pseudo]);
         if($internaute === null) {
-            throw new NotFoundHttpException("Cet utilisateur n'existe pas");
+            return null; //throw new NotFoundHttpException("Cet utilisateur n'existe pas");
         }
         return $internaute;
     }
@@ -46,5 +46,9 @@ class Internaute extends ActiveRecord implements IdentityInterface
 
     public function validateAuthKey($authKey): bool {
         return false; //$this->authKey === $authKey; il faut ajouter une collone à la table
+    }
+
+    public function validatePassword(string $password): bool {
+        return sha1($password) === $this->pass;
     }
 }
