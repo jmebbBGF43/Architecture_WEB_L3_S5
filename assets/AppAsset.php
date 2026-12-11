@@ -31,7 +31,8 @@ class AppAsset extends AssetBundle
     public $js = [
         'js/research.js',
         'js/login.js',
-        'js/signin.js',];
+        'js/signin.js',
+        'js/modifierprofile.js',];
     public $depends = [
         YiiAsset::class,
         BootstrapAsset::class,

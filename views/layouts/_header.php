@@ -30,13 +30,23 @@ $items = [
         'url' => ['/site/css'],
     ],
     [
-        'label' => 'research',
+        'label' => 'recherche',
         'url' => ['/site/research'],
     ],
     [
         'label' => 'Login',
         'url' => ['/site/login'],
         'visible' => Yii::$app->user->isGuest,
+    ],
+    [
+        'label' => 'Signin',
+        'url' => ['/site/signin'],
+        'visible' => Yii::$app->user->isGuest,
+    ],
+    [
+        'label' => 'Profile',
+        'url' => ['/site/profile'],
+        'visible' => !Yii::$app->user->isGuest,
     ],
     [
         'label' => 'Logout (' . Html::encode(Yii::$app->user->identity?->pseudo ?? '') . ')',
@@ -46,11 +56,6 @@ $items = [
             'class' => 'nav-link logout',
         ],
         'visible' => !Yii::$app->user->isGuest,
-    ],
-    [
-        'label' => 'Signin',
-        'url' => ['/site/signin'],
-        'visible' => Yii::$app->user->isGuest,
     ],
 ];
 

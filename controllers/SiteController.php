@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace app\controllers;
 
-use app\models\SigninForm;
+
 use Yii;
 use app\models\ContactForm;
 use app\models\LoginForm;
+use app\models\ModifierProfileForm;
+use app\models\SigninForm;
 use app\models\Produit;
 use app\models\Internaute;
 use app\models\Voyage;
@@ -25,6 +27,7 @@ use yii\web\Controller;
 use yii\web\ErrorAction;
 use yii\web\Response;
 use yii\web\NotFoundHttpException;
+use yii\helpers\Url;
 
 class SiteController extends Controller
 {
@@ -46,14 +49,17 @@ class SiteController extends Controller
         return [
             'access' => [
                 'class' => AccessControl::class,
-                'only' => ['logout'],
+                'only' => ['logout', 'profile', 'modifier-profile'],
                 'rules' => [
                     [
-                        'actions' => ['logout'],
+                        'actions' => ['logout', 'profile', 'modifier-profile'],
                         'allow' => true,
                         'roles' => ['@'],
                     ],
                 ],
+                'denyCallback' => function ($rule, $action) {
+                    return $this->redirect(['login']);
+                },
             ],
             'verbs' => [
                 'class' => VerbFilter::class,
@@ -306,6 +312,59 @@ class SiteController extends Controller
     public function actionCss()
     {
         return $this->render('css');
+    }
+
+    public function actionProfile() {
+        $internaute = Yii::$app->user->identity;
+        $voyagelist = $internaute->voyagesObj;
+        $reservationlist = $internaute->reservationsObj;
+        return $this->render('profile', [
+            'internaute' => $internaute,
+            'voyagelist' => $voyagelist,
+            'reservationlist' => $reservationlist,
+        ]);
+    }
+
+    public function actionModifierProfile() {
+        $internaute = Yii::$app->user->identity;
+        $model = new ModifierProfileForm();
+
+        if (Yii::$app->request->isAjax) {
+            Yii::$app->response->format = Response::FORMAT_JSON;
+            $load = $model->load($this->request->post());
+            if (Yii::$app->user->isGuest) {
+                return ['redirect' => Url::to(['site/login'])];
+            }
+            if ($load && $model->modifInternaute()) {
+                return ['redirect' => Url::to(['site/profile'])];
+            }
+            else if($load) {
+                $message = "";
+                $tousLesMessages = $model->getErrorSummary(true);
+                foreach ($tousLesMessages as $mes) {
+                    $message = $message. " " . $mes;
+                }
+                $type = 'alert-warning';
+            }
+            else {
+                $message = "Erreur lors de la modification du profil";
+                $type = 'alert-danger';
+            }
+            return [
+                'message' => $message,
+                'type' => $type,
+            ];
+        }
+        $model->pseudo = $internaute->pseudo;
+        $model->nom = $internaute->nom;
+        $model->prenom = $internaute->prenom;
+        $model->mail = $internaute->mail;
+        $model->permis = $internaute->permis;
+        $model->photo = $internaute->photo;
+        return $this->render('modifierProfile', [
+            'model' => $model,
+            'internaute' => $internaute,
+        ]);
     }
 }
 
