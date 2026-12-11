@@ -19,7 +19,7 @@ $(document).ready(function() {
       },
       error: function() {
         var bandeau = $('#bandeau-notification');
-        bandeau.removeClass('d-none alert-success alert-warning alert-info');
+        bandeau.removeClass('d-none alert-success alert-danger alert-warning alert-info');
         bandeau.addClass('alert-danger');
         bandeau.text('Erreur lors de la communication avec le serveur.');
       }
