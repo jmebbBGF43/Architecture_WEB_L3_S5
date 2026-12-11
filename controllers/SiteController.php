@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace app\controllers;
 
+use app\models\SigninForm;
 use Yii;
 use app\models\ContactForm;
 use app\models\LoginForm;
@@ -92,7 +93,7 @@ class SiteController extends Controller
     /**
      * Login action.
      *
-     * @return Response|string|array|caca
+     * @return Response|string|array
      */
     public function actionLogin():Response|string|array
     {
@@ -124,6 +125,46 @@ class SiteController extends Controller
         } else {
             $model->password = '';
             return $this->render('login', [
+                'model' => $model,
+            ]);
+        }
+    }
+
+    public function actionSignin(): Response|string|array
+    {
+        $model = new SigninForm();
+        $message = "";
+        $type = 'd-none';
+        $model->photo = "https://img.icons8.com/user";
+
+        if (Yii::$app->request->isAjax) {
+            Yii::$app->response->format = Response::FORMAT_JSON;
+            $load = $model->load($this->request->post());
+            if (!Yii::$app->user->isGuest) {
+                return ['redirect' => Yii::$app->user->getReturnUrl(Yii::$app->homeUrl)];
+            }
+            if ($load && $model->createAccount()) {
+                return ['redirect' => Yii::$app->user->getReturnUrl(Yii::$app->homeUrl)];
+            }
+            else if($load) {
+                $message = "";
+                $tousLesMessages = $model->getErrorSummary(true);
+                foreach ($tousLesMessages as $mes) {
+                    $message = $message. " " . $mes;
+                }
+                $type = 'alert-warning';
+            }
+            else {
+                $message = "Erreur de création de compte";
+                $type = 'alert-danger';
+            }
+            return [
+                'message' => $message,
+                'type' => $type,
+            ];
+        }
+        else {
+            return $this->render('signin', [
                 'model' => $model,
             ]);
         }
@@ -223,7 +264,7 @@ class SiteController extends Controller
             $voyagesLibre = [];
             $voyaesTropPassager = [];
             $voyagesComplet = [];
-            $message = "Veuillez vérifier les champs saisie";
+            $message = "";
             if ($recherche->load(Yii::$app->request->post()) && $recherche->validate()) {
                 $trajet = Trajet::findOne([
                     'depart' => $recherche->depart,

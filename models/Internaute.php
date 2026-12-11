@@ -51,4 +51,9 @@ class Internaute extends ActiveRecord implements IdentityInterface
     public function validatePassword(string $password): bool {
         return sha1($password) === $this->pass;
     }
+
+    public function encryptePassword(): bool {
+        $this->pass = sha1($this->pass);
+        return true;
+    }
 }

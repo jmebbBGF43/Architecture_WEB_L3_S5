@@ -47,6 +47,11 @@ $items = [
         ],
         'visible' => !Yii::$app->user->isGuest,
     ],
+    [
+        'label' => 'Signin',
+        'url' => ['/site/signin'],
+        'visible' => Yii::$app->user->isGuest,
+    ],
 ];
 
 ?>
