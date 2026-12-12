@@ -74,7 +74,6 @@ $photo = (string) ($internaute->photo ?? '');
             </div>
         </div>
     </div>
-<!-- TODO : refaire cette merde en AJAX-->
     <?php if ($permis !== ''): ?>
         <h2 class="h5 fw-bold text-bleu-fonce mb-3"> Voyage que vous proposez :</h2>
 
@@ -92,12 +91,11 @@ $photo = (string) ($internaute->photo ?? '');
                                 <h5 class="card-title text-bleu-fonce fw-bold"> <?= Html::encode($voyage->tarif) ?>
                                     <small class="text-muted fw-normal fs-6">€ / km</small></h5>
                                 <p class="card-text text-muted">Départ à <?= Html::encode($voyage->heuredepart) ?>H.</p>
-                                <p> <?= $voyage->nbplacedispo - $voyage->getNbPlacesRestantes() ?>
-                                    places restantes dans une <?= Html::encode($voyage->marqueVehiculeObj->marquev) ?>.</p>
+                                <p> <?= $voyage->nbplacedispo - $voyage->getNbPlacesRestantes() . ' / ' . $voyage->nbplacedispo?>
+                                    places reserver dans une <?= Html::encode($voyage->marqueVehiculeObj->marquev) ?>.</p>
                             </div>
                             <div class="card-footer bg-white border-0 pb-3">
-                                <a href="#" class="btn bg-bleu-principal text-white w-100">Voir la course</a>
-<!--                            TODO : remplacer pour les liens de pages correspondante-->
+                                <?= Html::a('Voir la course', ['site/voyage', 'id' => $voyage->id], ['class' => 'btn bg-bleu-principal text-white w-100']) ?>
                             </div>
                         </div>
                     </div>
@@ -119,15 +117,14 @@ $photo = (string) ($internaute->photo ?? '');
                             <?= Html::encode($voyage->trajetObj->depart) ?> &rarr; <?= Html::encode($voyage->trajetObj->arrivee) ?>
                         </div>
                         <div class="card-body">
-                            <h5 class="card-title text-bleu-fonce fw-bold"> <?= Html::encode($voyage->tarif * $voyage->trajetObj->distance) ?> <small
+                            <h5 class="card-title text-bleu-fonce fw-bold"> <?= Html::encode($voyage->tarif * $voyage->trajetObj->distance * $reservation->nbplaceresa) ?> <small
                                     class="text-muted fw-normal fs-6">€</small></h5>
                             <p class="card-text text-muted">Départ à <?= Html::encode($voyage->heuredepart) ?>H.</p>
                             <p> <?= Html::encode($reservation->nbplaceresa) ?>
                                 places reserver dans une <?= Html::encode($voyage->marqueVehiculeObj->marquev) ?>.</p>
                         </div>
                         <div class="card-footer bg-white border-0 pb-3">
-                            <a href="#" class="btn bg-bleu-principal text-white w-100">Voire ma Réservation</a>
-<!--                        TODO : remplacer pour les liens de pages correspondante-->
+                            <?= Html::a('Voire ma Réservation', ['site/voyage', 'id' => $voyage->id], ['class' => 'btn bg-bleu-principal text-white w-100']) ?>
                         </div>
                     </div>
                 </div>

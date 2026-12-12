@@ -26,7 +26,7 @@ use yii\bootstrap5\ActiveForm;
                         <td><?= Html::encode($voyage->getPseudoConducteur()) ?></td>
                         <td><span class="badge bg-bleu-clair text-bleu-fonce"><?= Html::encode($voyage->getNbPlacesRestantes()) ?>  places libres</span></td>
                         <td><?= Html::encode($voyage->getCoutTotal($recherche->nbPlace)) ?>€</td>
-                        <td class="text-end pe-3"><a href="#" class="btn btn-sm btn-primary w-100 ">Voir</a></td>
+                        <td class="text-end pe-3"><?= Html::a('Voir', ['site/voyage', 'id' => $voyage->id], ['class' => 'btn btn-sm btn-primary w-100']) ?></td>
                     </tr>
                 <?php endforeach; ?>
             <?php endif; ?>
@@ -39,7 +39,7 @@ use yii\bootstrap5\ActiveForm;
                         <td><?= Html::encode($voyage->getPseudoConducteur()) ?></td>
                         <td><span class="badge bg-bleu-moyen text-white">seulement <?= Html::encode($voyage->getNbPlacesRestantes()) ?>  places libres</span></td>
                         <td><?= Html::encode($voyage->getCoutTotal($recherche->nbPlace)) ?>€</td>
-                        <td class="text-end pe-3"><a href="#" class="btn btn-sm btn-primary w-100 ">Voir</a></td>
+                        <td class="text-end pe-3"><a href="<?= Html::a('Voir', ['site/voyage', 'id' => $voyage->id], ['class' => 'btn btn-sm btn-primary w-100']) ?>" class="btn btn-sm btn-primary w-100 ">Voir</a></td>
                     </tr>
                 <?php endforeach; ?>
             <?php endif; ?>

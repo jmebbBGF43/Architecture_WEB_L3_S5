@@ -28,7 +28,7 @@ class ModifierProfileForm extends Model
             ['mail', 'unique', 'targetClass' => Internaute::class, 'targetAttribute' => 'mail', 'filter' => ['!=', 'id', $userId], 'message' => 'Cette Email est déjà utilisé.',],
             ['passConf', 'compare', 'compareAttribute' => 'pass', 'message' => 'Les mots de passe ne correspondent pas.'],
             ['pseudo', 'trim'],
-            [['pseudo', 'nom', 'prenom'], 'string', 'min' => 3, 'max' => 50],
+            [['pseudo', 'nom', 'prenom'], 'string', 'min' => 3, 'max' => 50, 'tooSmall' => 'Minimum 3 characters', 'tooBig' => 'Maximum 50 characters'],
             ['mail', 'trim'],
             ['mail', 'email', 'message' => 'Format de mail non conforme'],
             [['permis', 'pass', 'passConf'], 'safe'],

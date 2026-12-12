@@ -34,6 +34,11 @@ $items = [
         'url' => ['/site/research'],
     ],
     [
+        'label' => 'Proposer voyage',
+        'url' => ['/site/proposer-voyage'],
+        'visible' => !Yii::$app->user->isGuest && Yii::$app->user->identity?->permis,
+    ],
+    [
         'label' => 'Login',
         'url' => ['/site/login'],
         'visible' => Yii::$app->user->isGuest,

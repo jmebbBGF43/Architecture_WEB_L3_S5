@@ -10,6 +10,8 @@ use app\models\ContactForm;
 use app\models\LoginForm;
 use app\models\ModifierProfileForm;
 use app\models\SigninForm;
+use app\models\ReservationForm;
+use app\models\ProposerVoyageForm;
 use app\models\Produit;
 use app\models\Internaute;
 use app\models\Voyage;
@@ -28,6 +30,7 @@ use yii\web\ErrorAction;
 use yii\web\Response;
 use yii\web\NotFoundHttpException;
 use yii\helpers\Url;
+use yii\helpers\ArrayHelper;
 
 class SiteController extends Controller
 {
@@ -49,10 +52,10 @@ class SiteController extends Controller
         return [
             'access' => [
                 'class' => AccessControl::class,
-                'only' => ['logout', 'profile', 'modifier-profile'],
+                'only' => ['logout', 'profile', 'modifier-profile', 'proposer-voyage'],
                 'rules' => [
                     [
-                        'actions' => ['logout', 'profile', 'modifier-profile'],
+                        'actions' => ['logout', 'profile', 'modifier-profile', 'proposer-voyage'],
                         'allow' => true,
                         'roles' => ['@'],
                     ],
@@ -364,6 +367,80 @@ class SiteController extends Controller
         return $this->render('modifierProfile', [
             'model' => $model,
             'internaute' => $internaute,
+        ]);
+    }
+
+    public function actionVoyage(int $id): Response|string
+    {
+        $voyage = Voyage::findOne($id);
+        if ($voyage === null) {
+            throw new NotFoundHttpException("Ce voyage n'existe pas.");
+        }
+
+        $reservationForm = new ReservationForm();
+        $estConducteur = false;
+
+        if (!Yii::$app->user->isGuest) {
+            $estConducteur = ((int) $voyage->conducteur === (int) Yii::$app->user->id);
+        }
+
+        if (!Yii::$app->user->isGuest && !$estConducteur && $this->request->isPost) {
+            if ($reservationForm->load($this->request->post()) && $reservationForm->enregistrer($voyage, Yii::$app->user->id)) {
+                return $this->refresh();
+            }
+        }
+
+        $voyage->refresh();
+        $placesRestantes = $voyage->getNbPlacesRestantes();
+        $coutUnitaire = $voyage->getCoutTotal(1);
+
+        return $this->render('voyage', [
+            'voyage' => $voyage,
+            'trajet' => $voyage->trajetObj,
+            'conducteur' => $voyage->internauteObj,
+            'vehicule' => $voyage->marqueVehiculeObj,
+            'typeVehicule' => $voyage->typeVehiculeObj,
+            'reservations' => $voyage->reservationsObj,
+            'placesRestantes' => $placesRestantes,
+            'coutUnitaire' => $coutUnitaire,
+            'estConducteur' => $estConducteur,
+            'reservationForm' => $reservationForm,
+        ]);
+    }
+
+    public function actionProposerVoyage(): Response|string|array
+    {
+        $model = new ProposerVoyageForm();
+        if (Yii::$app->request->isAjax) {
+            Yii::$app->response->format = Response::FORMAT_JSON;
+            $load = $model->load($this->request->post());
+            if ($load) {
+                $voyage = $model->proposer( Yii::$app->user->id);
+                if ($voyage !== null) {
+                    return ['redirect' => Url::to(['site/voyage', 'id' => $voyage->id])];
+                }
+                $message = '';
+                foreach ($model->getErrorSummary(true) as $mes) {
+                    $message .= ' ' . $mes;
+                }
+                return [
+                    'message' => trim($message) !== '' ? trim($message) : 'Informations invalides',
+                    'type' => 'alert-warning',
+                ];
+            }
+
+            return [
+                'message' => 'Erreur lors de la proposition du voyage',
+                'type' => 'alert-danger',
+            ];
+        }
+
+        $marques = ArrayHelper::map(MarqueVehicule::find()->all(), 'id', 'marquev');
+        $types = ArrayHelper::map(TypeVehicule::find()->all(), 'id', 'typev');
+        return $this->render('proposerVoyage', [
+            'model' => $model,
+            'marques' => $marques,
+            'types' => $types,
         ]);
     }
 }
