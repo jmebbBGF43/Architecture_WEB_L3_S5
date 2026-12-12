@@ -96,7 +96,11 @@ class SiteController extends Controller
      */
     public function actionIndex(): string
     {
-        return $this->render('index');
+        $recherche = new RechercheVoyageForm();
+
+        return $this->render('index', [
+            'recherche' => $recherche,
+        ]);
     }
 
     /**
@@ -267,32 +271,32 @@ class SiteController extends Controller
     public function actionResearch()
     {
         $recherche = new RechercheVoyageForm();
-        if (Yii::$app->request->isAjax) {
-            Yii::$app->response->format = Response::FORMAT_JSON;
+        $voyagesLibre = [];
+        $voyaesTropPassager = [];
+        $voyagesComplet = [];
+        $message = "";
 
-            $voyagesLibre = [];
-            $voyaesTropPassager = [];
-            $voyagesComplet = [];
-            $message = "";
-            if ($recherche->load(Yii::$app->request->post()) && $recherche->validate()) {
-                $trajet = Trajet::findOne([
-                    'depart' => $recherche->depart,
-                    'arrivee' => $recherche->arrivee,
-                ]);
-                $message = "Voyage non trouvé";
-                if ($trajet !== null) {
-                    $voyages = Voyage::getAllVoaygesListByTrajetId($trajet->id, $recherche->nbPlace);
-                    $voyagesLibre = $voyages[0];
-                    $voyaesTropPassager = $voyages[1];
-                    $voyagesComplet = $voyages[2];
-                    if(count($voyagesLibre) + count($voyaesTropPassager) + count($voyagesComplet) > 0) {
-                        $message= "Voyage trouvé";
-                    } else {
-                        $message = "Aucnune correspondance pour ce voyage";
-                    }
+        if ($recherche->load(Yii::$app->request->post()) && $recherche->validate()) {
+            $trajet = Trajet::findOne([
+                'depart' => $recherche->depart,
+                'arrivee' => $recherche->arrivee,
+            ]);
+            $message = "Voyage non trouvé";
+            if ($trajet !== null) {
+                $voyages = Voyage::getAllVoaygesListByTrajetId($trajet->id, $recherche->nbPlace);
+                $voyagesLibre = $voyages[0];
+                $voyaesTropPassager = $voyages[1];
+                $voyagesComplet = $voyages[2];
+                if(count($voyagesLibre) + count($voyaesTropPassager) + count($voyagesComplet) > 0) {
+                    $message= "Voyage trouvé";
+                } else {
+                    $message = "Aucnune correspondance pour ce voyage";
                 }
             }
+        }
 
+        if (Yii::$app->request->isAjax) {
+            Yii::$app->response->format = Response::FORMAT_JSON;
             $html = $this->renderPartial('result', [
                 'recherche' => $recherche,
                 'voyagesLibre' => $voyagesLibre,
@@ -305,11 +309,14 @@ class SiteController extends Controller
                 'message' => $message,
                 'type' => $message === "Voyage trouvé" ? 'alert-success' : 'alert-warning',
             ];
-        } else {
-            return $this->render('research', [
-                'recherche' => $recherche,
-            ]);
         }
+        return $this->render('research', [
+            'recherche' => $recherche,
+            'voyagesLibre' => $voyagesLibre,
+            'vogaesTropPassager' => $voyaesTropPassager,
+            'voyagesComplet' => $voyagesComplet,
+            'message' => $message,
+        ]);
     }
 
     public function actionCss()
