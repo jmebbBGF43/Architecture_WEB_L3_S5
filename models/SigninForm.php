@@ -25,7 +25,7 @@ class SigninForm extends Model
             ['mail', 'unique', 'targetClass' => Internaute::class, 'targetAttribute' => 'mail', 'message' => 'Cette Email est déjà utilisé.'],
             ['passConf', 'compare', 'compareAttribute' => 'pass', 'message' => 'Les mots de passe ne correspondent pas.'],
             ['pseudo', 'trim'],
-            [['pseudo', 'nom', 'prenom'], 'string', 'min' => 3, 'max' => 50, 'tooSmall' => 'Minimum 3 characters', 'tooBig' => 'Maximum 150 characters'],
+            [['pseudo', 'nom', 'prenom'], 'string', 'min' => 3, 'max' => 50],
             ['mail', 'trim'],
             ['mail', 'email', 'message' => 'Format de mail non conforme'],
 
