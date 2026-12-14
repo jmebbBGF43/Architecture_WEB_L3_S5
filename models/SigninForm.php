@@ -14,7 +14,7 @@ class SigninForm extends Model
     public $prenom;
     public $mail;
     public $photo; //https://img.icons8.com/user
-    public $permis = null;
+    public $permis;
     private Internaute|null $internaute = null;
 
     public function rules()
@@ -28,7 +28,7 @@ class SigninForm extends Model
             [['pseudo', 'nom', 'prenom'], 'string', 'min' => 3, 'max' => 50],
             ['mail', 'trim'],
             ['mail', 'email', 'message' => 'Format de mail non conforme'],
-
+            ['permis', 'integer'],
         ];
     }
 
