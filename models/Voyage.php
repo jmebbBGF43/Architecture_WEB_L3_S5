@@ -124,4 +124,96 @@ class Voyage extends ActiveRecord
     public function getPseudoConducteur() {
         return $this->internauteObj->pseudo;
     }
+
+    public static function getCorrespondances(string $depart, string $arrivee, int $nbPlace, int $maxProfondeur = 10): array
+    {
+        $departClean = trim($depart);
+        $arriveeClean = trim($arrivee);
+
+        if ($departClean === '' || $arriveeClean === '' || $maxProfondeur < 1) {
+            return [];
+        }
+
+        $tousLesVoyages = static::find()->with('trajetObj')->all();
+        $resultats = [];
+
+        foreach ($tousLesVoyages as $voyage) {
+            $trajetCourant = $voyage->trajetObj;
+            if ($trajetCourant === null) {
+                continue;
+            }
+            if (trim((string) $trajetCourant->depart) !== $departClean) {
+                continue;
+            }
+            if ($voyage->getNbPlacesRestantes() < $nbPlace) {
+                continue;
+            }
+
+            $cheminInitial = [$voyage];
+            $visites = [(int) $trajetCourant->id => true];
+
+            if (trim((string) $trajetCourant->arrivee) === $arriveeClean) {
+                $resultats[] = $cheminInitial;
+            } elseif ($maxProfondeur > 1) {
+                $suites = static::explorerCorrespondances($tousLesVoyages,$voyage,$arriveeClean,$nbPlace,1,$maxProfondeur,$cheminInitial,$visites);
+                foreach ($suites as $suite) {
+                    $resultats[] = $suite;
+                }
+            }
+        }
+
+        return $resultats;
+    }
+
+    private static function explorerCorrespondances(array $tousLesVoyages,Voyage $voyagePrecedent,string $arriveeCible,int $nbPlace,int $profondeurActuelle,int $maxProfondeur,array $cheminActuel,array $visites): array {
+        if ($profondeurActuelle >= $maxProfondeur) {
+            return [];
+        }
+
+        $trajetPrecedent = $voyagePrecedent->trajetObj;
+        if ($trajetPrecedent === null) {
+            return [];
+        }
+
+        $heureArriveeEstimee = (float) $voyagePrecedent->heuredepart + ((float) $trajetPrecedent->distance / 60.0);
+        $heureDepartMinimum = (int) ceil($heureArriveeEstimee);
+        $villeEtape = trim((string) $trajetPrecedent->arrivee);
+        $cheminsTrouves = [];
+
+        foreach ($tousLesVoyages as $prochainVoyage) {
+            $prochainTrajet = $prochainVoyage->trajetObj;
+            if ($prochainTrajet === null) {
+                continue;
+            }
+            if (trim((string) $prochainTrajet->depart) !== $villeEtape) {
+                continue;
+            }
+            if ((int) $prochainVoyage->heuredepart < $heureDepartMinimum) {
+                continue;
+            }
+            if ($prochainVoyage->getNbPlacesRestantes() < $nbPlace) {
+                continue;
+            }
+            if (isset($visites[(int) $prochainTrajet->id])) {
+                continue;
+            }
+
+            $nouveauChemin = $cheminActuel;
+            $nouveauChemin[] = $prochainVoyage;
+
+            $nouvellesVisites = $visites;
+            $nouvellesVisites[(int) $prochainTrajet->id] = true;
+
+            if (trim((string) $prochainTrajet->arrivee) === $arriveeCible) {
+                $cheminsTrouves[] = $nouveauChemin;
+            } elseif ($profondeurActuelle + 1 < $maxProfondeur) {
+                $suites = static::explorerCorrespondances($tousLesVoyages,$prochainVoyage,$arriveeCible,$nbPlace,$profondeurActuelle + 1,$maxProfondeur,$nouveauChemin,$nouvellesVisites                );
+                foreach ($suites as $suite) {
+                    $cheminsTrouves[] = $suite;
+                }
+            }
+        }
+
+        return $cheminsTrouves;
+    }
 }

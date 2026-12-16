@@ -15,6 +15,11 @@ use yii\helpers\Html;
     <div class='col-md-4'><?= $form->field($recherche, 'arrivee')->textInput(['placeholder' => "Ville d'arrivée"]) ?></div>
     <div class='col-md-2'><?= $form->field($recherche, 'nbPlace')->input('number', ['min' => 1, 'max' => 10, 'step' => 1, 'value' => (isset($recherche->nbPlace)) ? (int) $recherche->nbPlace : 1]) ?></div>
     <div class='col-md-2 mb-3'><?= Html::submitButton('Rechercher', ['class' => 'btn login-btn text-white w-100']) ?></div>
+    <div class='col-12 mb-2'>
+        <?= $form->field($recherche, 'correspondance')->checkbox([
+            'class' => 'form-check-input',
+        ])->label('Autoriser la recherche par correspondance', ['class' => 'form-check-label fw-bold text-bleu-fonce']) ?>
+    </div>
 </div>
 <?php ActiveForm::end(); ?>
 
@@ -22,7 +27,8 @@ use yii\helpers\Html;
     <?= $this->render('result', [
         'recherche' => $recherche,
         'voyagesLibre' => $voyagesLibre ?? [],
-        'vogaesTropPassager' => $voyaesTropPassager ?? [],
+        'vogaesTropPassager' => $vogaesTropPassager ?? [],
         'voyagesComplet' => $voyagesComplet ?? [],
+        'correspondances' => $correspondances ?? [],
     ]) ?>
 </div>

@@ -6,18 +6,19 @@ use yii\base\Model;
 
 class RechercheVoyageForm extends Model
 {
-    public $depart;
-    public $arrivee;
-    public $nbPlace;
+    public string $depart = '';
+    public string $arrivee = '';
+    public int $nbPlace = 1;
+    public bool $correspondance = false;
 
-    public function rules()
+    public function rules(): array
     {
         return [
-            [['depart', 'arrivee'], 'required', 'message' => 'Ce champ est requis'],
-            [['depart', 'arrivee'], 'string', 'max' => 100],
-            ['nbPlace', 'required'],
-            ['nbPlace', 'integer', 'min' => 1, 'max' => 10, 'tooSmall' => 'Minimum 1 place.', 'tooBig' => 'Maximum 10 place.'],
-            ['nbPlace', 'default', 'value' => 1],
+            [['depart', 'arrivee', 'nbPlace'], 'required', 'message' => 'Ce champ est obligatoire'],
+            [['depart', 'arrivee'], 'trim'],
+            [['depart', 'arrivee'], 'string', 'min' => 2, 'max' => 100],
+            ['nbPlace', 'integer', 'min' => 1, 'max' => 10],
+            ['correspondance', 'boolean'],
         ];
     }
 }

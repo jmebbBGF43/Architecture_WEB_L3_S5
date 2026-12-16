@@ -56,10 +56,14 @@ class ProposerVoyageForm extends Model
 
             if ($this->marquevehicule !== '' && $this->marquevehicule !== null) {
                 $voyage->idmarquev = $this->marquevehicule;
+            } else {
+                $voyage->idmarquev = 1;
             }
 
             if ($this->typevehicule !== '' && $this->typevehicule !== null) {
                 $voyage->idtypev = $this->typevehicule;
+            } else {
+                $voyage->idtypev = 1;
             }
 
             if (!$voyage->save()) {

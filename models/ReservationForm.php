@@ -73,4 +73,66 @@ class ReservationForm extends Model
             return false;
         }
     }
+
+    public function enregistrerItineraire(array $voyages, int $voyageurId): bool
+    {
+        if (!$this->validate()) {
+            return false;
+        }
+
+        if (empty($voyages)) {
+            $this->addError('nbPlaces', 'Aucun voyage sélectionné pour cet itinéraire.');
+            return false;
+        }
+
+        $transaction = Yii::$app->db->beginTransaction();
+
+        try {
+            foreach ($voyages as $voyage) {
+                if (!$voyage instanceof Voyage) {
+                    $this->addError('nbPlaces', "L'une des étapes de l'itinéraire est invalide.");
+                    $transaction->rollBack();
+                    return false;
+                }
+
+                if ((int) $voyage->conducteur === $voyageurId) {
+                    $this->addError('nbPlaces', 'Vous ne pouvez pas réserver un voyage que vous proposez.');
+                    $transaction->rollBack();
+                    return false;
+                }
+
+                $voyageCourant = Voyage::find()->where(['id' => $voyage->id])->one();
+                if ($voyageCourant === null) {
+                    $this->addError('nbPlaces', "L'un des voyages de l'itinéraire est introuvable.");
+                    $transaction->rollBack();
+                    return false;
+                }
+
+                $placesRestantes = $voyageCourant->getNbPlacesRestantes();
+                if ($this->nbPlaces > $placesRestantes) {
+                    $this->addError('nbPlaces', 'Places insuffisantes sur une étape (maximum ' . $placesRestantes . ' place(s)).');
+                    $transaction->rollBack();
+                    return false;
+                }
+
+                $reservation = new Reservation();
+                $reservation->voyage = $voyageCourant->id;
+                $reservation->voyageur = $voyageurId;
+                $reservation->nbplaceresa = $this->nbPlaces;
+
+                if (!$reservation->save()) {
+                    $this->addError('nbPlaces', "Impossible d'enregistrer l'une des réservations.");
+                    $transaction->rollBack();
+                    return false;
+                }
+            }
+
+            $transaction->commit();
+            return true;
+        } catch (\Throwable $e) {
+            $transaction->rollBack();
+            $this->addError('nbPlaces', "Erreur lors de la réservation de l'itinéraire.");
+            return false;
+        }
+    }
 }

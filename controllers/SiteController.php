@@ -52,10 +52,10 @@ class SiteController extends Controller
         return [
             'access' => [
                 'class' => AccessControl::class,
-                'only' => ['logout', 'profile', 'modifier-profile', 'proposer-voyage'],
+                'only' => ['logout', 'profile', 'modifier-profile', 'proposer-voyage', 'reserver-itineraire', ],
                 'rules' => [
                     [
-                        'actions' => ['logout', 'profile', 'modifier-profile', 'proposer-voyage'],
+                        'actions' => ['logout', 'profile', 'modifier-profile', 'proposer-voyage', 'reserver-itineraire', ],
                         'allow' => true,
                         'roles' => ['@'],
                     ],
@@ -68,6 +68,7 @@ class SiteController extends Controller
                 'class' => VerbFilter::class,
                 'actions' => [
                     'logout' => ['post'],
+                    'reserver-itineraire' => ['post'],
                 ],
             ],
         ];
@@ -274,47 +275,66 @@ class SiteController extends Controller
         $voyagesLibre = [];
         $voyaesTropPassager = [];
         $voyagesComplet = [];
-        $message = "";
+        $correspondances = [];
+        $message = '';
 
         if ($recherche->load(Yii::$app->request->post()) && $recherche->validate()) {
             $trajet = Trajet::findOne([
                 'depart' => $recherche->depart,
                 'arrivee' => $recherche->arrivee,
             ]);
-            $message = "Voyage non trouvé";
+            $message = 'Voyage non trouvé';
             if ($trajet !== null) {
                 $voyages = Voyage::getAllVoaygesListByTrajetId($trajet->id, $recherche->nbPlace);
                 $voyagesLibre = $voyages[0];
                 $voyaesTropPassager = $voyages[1];
                 $voyagesComplet = $voyages[2];
-                if(count($voyagesLibre) + count($voyaesTropPassager) + count($voyagesComplet) > 0) {
-                    $message= "Voyage trouvé";
+                if (count($voyagesLibre) + count($voyaesTropPassager) + count($voyagesComplet) > 0) {
+                    $message = 'Voyage trouvé';
                 } else {
-                    $message = "Aucnune correspondance pour ce voyage";
+                    $message = 'Aucune correspondance pour ce voyage';
+                }
+            }
+
+            if ($recherche->correspondance) {
+                $correspondances = Voyage::getCorrespondances(
+                    $recherche->depart,
+                    $recherche->arrivee,
+                    $recherche->nbPlace,
+                    10
+                );
+                if (count($correspondances) > 0) {
+                    $message = 'Voyage trouvé';
+                } elseif ($message === '') {
+                    $message = 'Aucune correspondance trouvée';
                 }
             }
         }
 
         if (Yii::$app->request->isAjax) {
             Yii::$app->response->format = Response::FORMAT_JSON;
+
             $html = $this->renderPartial('result', [
                 'recherche' => $recherche,
                 'voyagesLibre' => $voyagesLibre,
                 'vogaesTropPassager' => $voyaesTropPassager,
                 'voyagesComplet' => $voyagesComplet,
+                'correspondances' => $correspondances,
             ]);
 
             return [
                 'html' => $html,
                 'message' => $message,
-                'type' => $message === "Voyage trouvé" ? 'alert-success' : 'alert-warning',
+                'type' => $message === 'Voyage trouvé' ? 'alert-success' : 'alert-warning',
             ];
         }
+
         return $this->render('research', [
             'recherche' => $recherche,
             'voyagesLibre' => $voyagesLibre,
             'vogaesTropPassager' => $voyaesTropPassager,
             'voyagesComplet' => $voyagesComplet,
+            'correspondances' => $correspondances,
             'message' => $message,
         ]);
     }
@@ -449,6 +469,41 @@ class SiteController extends Controller
             'marques' => $marques,
             'types' => $types,
         ]);
+    }
+
+    public function actionReserverItineraire(): Response
+    {
+        $ids = $this->request->post('ids', []);
+        $nbPlace = (int) $this->request->post('nbPlace', 1);
+
+        if (!is_array($ids) || empty($ids)) {
+            Yii::$app->session->setFlash('warning', 'Aucun trajet sélectionné');
+            return $this->redirect(['site/research']);
+        }
+
+        $voyages = [];
+        foreach ($ids as $id) {
+            $voyage = Voyage::findOne((int) $id);
+            if ($voyage === null) {
+                Yii::$app->session->setFlash('danger', "L'un des voyages de l'itinéraire n'existe pas");
+                return $this->redirect(['site/research']);
+            }
+            $voyages[] = $voyage;
+        }
+
+        $reservationForm = new ReservationForm();
+        $reservationForm->nbPlaces = $nbPlace;
+
+        if ($reservationForm->enregistrerItineraire($voyages, (int) Yii::$app->user->id)) {
+            Yii::$app->session->setFlash('success', 'Toutes les étape de votre itinéraire ont bien été réservé');
+            return $this->redirect(['site/profile']);
+        }
+
+        $erreurs = $reservationForm->getErrorSummary(true);
+        $messageErreur = !empty($erreurs) ? implode(' ', $erreurs) : 'Ipmossible de réserver cet itinéraire';
+        Yii::$app->session->setFlash('warning', $messageErreur);
+
+        return $this->redirect(['site/research']);
     }
 }
 
