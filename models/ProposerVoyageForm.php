@@ -13,6 +13,7 @@ class ProposerVoyageForm extends Model
     public int $nbplacedispo = 3;
     public int|string $marquevehicule = '';
     public int|string $typevehicule = '';
+    public string $contraintes = '';
 
     public function rules(): array
     {
@@ -25,6 +26,7 @@ class ProposerVoyageForm extends Model
             ['tarif', 'number', 'min' => 0.01, 'tooSmall' => 'Le tarif doit être supérieur à 0'],
             ['nbplacedispo', 'integer', 'min' => 1, 'max' => 10, 'tooSmall' => 'Minimum 1 place', 'tooBig' => 'Maximum 10 places'],
             [['marquevehicule', 'typevehicule'], 'safe'],
+            [['contraintes'], 'string', 'max' => 500],
         ];
     }
 
@@ -53,6 +55,7 @@ class ProposerVoyageForm extends Model
             $voyage->heuredepart = $this->heuredepart;
             $voyage->tarif = $this->tarif;
             $voyage->nbplacedispo = $this->nbplacedispo;
+            $voyage->contraintes = $this->contraintes;
 
             if ($this->marquevehicule !== '' && $this->marquevehicule !== null) {
                 $voyage->idmarquev = $this->marquevehicule;

@@ -73,6 +73,12 @@ $this->params['breadcrumbs'][] = $this->title;
                 ])->label('Type de véhicule', ['class' => 'form-label fw-bold text-bleu-fonce']) ?>
             </div>
         </div>
+        <div class="col">
+            <?= $form->field($model, 'contraintes', ['enableError' => false])->textInput([
+                'placeholder' => "Indiquer contraintes",
+                'class' => 'form-control',
+            ])->label('Contraintes', ['class' => 'form-label fw-bold text-bleu-fonce']) ?>
+        </div>
 
         <div class="mt-4 d-flex flex-wrap gap-2">
             <?= Html::submitButton('Publier le voyage', [

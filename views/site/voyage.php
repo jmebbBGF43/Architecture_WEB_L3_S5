@@ -13,6 +13,7 @@ $nomConducteur = $conducteur->nom ?? '';
 $prenomConducteur = $conducteur->prenom ?? '';
 $marqueVehicule = $vehicule->marquev ?? ($vehicule->marque ?? 'Véhicule');
 $libelleTypeVehicule = $typeVehicule->typev ?? '';
+$contraintes = $voyage->contraintes ?? '';
 
 $this->title = 'Voyage ' . Html::encode($depart) . ' -> ' . Html::encode($arrivee);
 $this->params['breadcrumbs'][] = ['label' => 'Recherche', 'url' => ['site/research']];
@@ -91,6 +92,14 @@ $this->params['breadcrumbs'][] = $this->title;
                                 <?php endif; ?>
                             </span>
                         </div>
+                    </div>
+                </div>
+                <div class="col pt-3">
+                    <div class="p-3 rounded-2 bg-white border border-bleu-moyen">
+                        <span class="d-block small">Contraintes</span>
+                        <span class="fw-bold text-bleu-fonce">
+                                <?= Html::encode(empty($contraintes) ? "Aucune contraintes" : $contraintes) ?>
+                            </span>
                     </div>
                 </div>
             </div>
