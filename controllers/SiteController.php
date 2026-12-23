@@ -52,10 +52,10 @@ class SiteController extends Controller
         return [
             'access' => [
                 'class' => AccessControl::class,
-                'only' => ['logout', 'profile', 'modifier-profile', 'proposer-voyage', 'reserver-itineraire', ],
+                'only' => ['logout', 'profile', 'modifier-profile', 'proposer-voyage', 'reserver-itineraire', 'action-supprimer-voyage', 'action-annuler-reservation', ],
                 'rules' => [
                     [
-                        'actions' => ['logout', 'profile', 'modifier-profile', 'proposer-voyage', 'reserver-itineraire', ],
+                        'actions' => ['logout', 'profile', 'modifier-profile', 'proposer-voyage', 'reserver-itineraire', 'action-supprimer-voyage', 'action-annuler-reservation', ],
                         'allow' => true,
                         'roles' => ['@'],
                     ],
@@ -408,7 +408,12 @@ class SiteController extends Controller
         $estConducteur = false;
 
         if (!Yii::$app->user->isGuest) {
-            $estConducteur = ((int) $voyage->conducteur === (int) Yii::$app->user->id);
+            $estConducteur = ( $voyage->conducteur === Yii::$app->user->id);
+        }
+
+        $reservationUtilisateur = null;
+        if (!Yii::$app->user->isGuest && !$estConducteur) {
+            $reservationUtilisateur = Reservation::findOne(['voyage' => $voyage->id,'voyageur' => Yii::$app->user->id,]);
         }
 
         if (!Yii::$app->user->isGuest && !$estConducteur && $this->request->isPost) {
@@ -432,6 +437,7 @@ class SiteController extends Controller
             'coutUnitaire' => $coutUnitaire,
             'estConducteur' => $estConducteur,
             'reservationForm' => $reservationForm,
+            'reservationUtilisateur' => $reservationUtilisateur,
         ]);
     }
 
@@ -474,7 +480,7 @@ class SiteController extends Controller
     public function actionReserverItineraire(): Response
     {
         $ids = $this->request->post('ids', []);
-        $nbPlace = (int) $this->request->post('nbPlace', 1);
+        $nbPlace = $this->request->post('nbPlace', 1);
 
         if (!is_array($ids) || empty($ids)) {
             Yii::$app->session->setFlash('warning', 'Aucun trajet sélectionné');
@@ -483,7 +489,7 @@ class SiteController extends Controller
 
         $voyages = [];
         foreach ($ids as $id) {
-            $voyage = Voyage::findOne((int) $id);
+            $voyage = Voyage::findOne($id);
             if ($voyage === null) {
                 Yii::$app->session->setFlash('danger', "L'un des voyages de l'itinéraire n'existe pas");
                 return $this->redirect(['site/research']);
@@ -494,7 +500,7 @@ class SiteController extends Controller
         $reservationForm = new ReservationForm();
         $reservationForm->nbPlaces = $nbPlace;
 
-        if ($reservationForm->enregistrerItineraire($voyages, (int) Yii::$app->user->id)) {
+        if ($reservationForm->enregistrerItineraire($voyages, Yii::$app->user->id)) {
             Yii::$app->session->setFlash('success', 'Toutes les étape de votre itinéraire ont bien été réservé');
             return $this->redirect(['site/profile']);
         }
@@ -504,6 +510,81 @@ class SiteController extends Controller
         Yii::$app->session->setFlash('warning', $messageErreur);
 
         return $this->redirect(['site/research']);
+    }
+
+    public function actionSupprimerVoyage(int $id): array
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+
+        if (!Yii::$app->request->isAjax || !Yii::$app->request->isPost) {
+            return [
+                'message' => 'Requete invalide',
+                'type' => 'alert-danger',
+            ];
+        }
+
+        $voyage = Voyage::findOne($id);
+        if ($voyage === null) {
+            return [
+                'message' => 'Voyage introuvable',
+                'type' => 'alert-danger',
+            ];
+        }
+
+        if ($voyage->conducteur !== Yii::$app->user->id) {
+            return [
+                'message' => 'Action non autorisée',
+                'type' => 'alert-danger',
+            ];
+        }
+
+        if (!$voyage->supprimerAvecReservations()) {
+            return [
+                'message' => 'Impossible de supprimer ce voyage.',
+                'type' => 'alert-warning',
+            ];
+        }
+
+        return [
+            'redirect' => Url::to(['site/profile']),
+        ];
+    }
+    public function actionAnnulerReservation(int $id): array
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+
+        if (!Yii::$app->request->isAjax || !Yii::$app->request->isPost) {
+            return [
+                'message' => 'Requete invalide',
+                'type' => 'alert-danger',
+            ];
+        }
+
+        $reservation = Reservation::findOne($id);
+        if ($reservation === null) {
+            return [
+                'message' => 'Réservation introuvable',
+                'type' => 'alert-danger',
+            ];
+        }
+
+        if ($reservation->voyageur !== Yii::$app->user->id) {
+            return [
+                'message' => 'Action non autorisée',
+                'type' => 'alert-danger',
+            ];
+        }
+
+        if (!$reservation->annuler()) {
+            return [
+                'message' => "Impossible d'annuler cette réservation",
+                'type' => 'alert-warning',
+            ];
+        }
+
+        return [
+            'redirect' => Url::to(['site/profile']),
+        ];
     }
 }
 

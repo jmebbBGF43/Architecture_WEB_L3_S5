@@ -3,6 +3,7 @@
 namespace app\models;
 
 use yii\db\ActiveRecord;
+use Yii;
 
 class Reservation extends ActiveRecord
 {
@@ -20,5 +21,23 @@ class Reservation extends ActiveRecord
 
     public static function getReservationsByVoyageId(int $id): array {
         return static::findAll(['voyage' => $id]);
+    }
+
+    public function annuler(): bool
+    {
+        $transaction = Yii::$app->db->beginTransaction();
+
+        try {
+            if ($this->delete() === false) {
+                $transaction->rollBack();
+                return false;
+            }
+
+            $transaction->commit();
+            return true;
+        } catch (\Throwable $e) {
+            $transaction->rollBack();
+            return false;
+        }
     }
 }

@@ -3,6 +3,7 @@
 namespace app\models;
 
 use yii\db\ActiveRecord;
+use Yii;
 
 class Voyage extends ActiveRecord
 {
@@ -215,5 +216,24 @@ class Voyage extends ActiveRecord
         }
 
         return $cheminsTrouves;
+    }
+    public function supprimerAvecReservations(): bool
+    {
+        $transaction = Yii::$app->db->beginTransaction();
+
+        try {
+            Reservation::deleteAll(['voyage' => $this->id]);
+
+            if ($this->delete() === false) {
+                $transaction->rollBack();
+                return false;
+            }
+
+            $transaction->commit();
+            return true;
+        } catch (\Throwable $e) {
+            $transaction->rollBack();
+            return false;
+        }
     }
 }

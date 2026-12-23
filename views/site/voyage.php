@@ -107,7 +107,7 @@ $this->params['breadcrumbs'][] = $this->title;
 
         <div class="col-lg-5">
             <?php if ($estConducteur): ?>
-                <div class="p-4 rounded-3 border border-2 border-bleu-moyen bg-white text-bleu-fonce h-100">
+                <div class="p-4 rounded-3 border border-2 border-bleu-moyen bg-white text-bleu-fonce h-100 d-flex flex-column">
                     <h2 class="h5 fw-bold text-bleu-fonce mb-3">Gestion de votre voyage proposé</h2>
                     <p class="text-muted mb-3">
                         Vous êtes le conducteur de ce trajet. Voici les réservations associées à ce voyage :
@@ -130,9 +130,18 @@ $this->params['breadcrumbs'][] = $this->title;
                             <?php endforeach; ?>
                         </ul>
                     <?php endif; ?>
+                    <div class="mt-auto">
+                        <?= Html::button('Supprimer le voyage', [
+                            'id' => 'btn-supprimer-action',
+                            'class' => 'btn btn-danger w-100 fw-bold',
+                            'data-mode' => 'voyage',
+                            'data-url' => \yii\helpers\Url::to(['site/supprimer-voyage', 'id' => $voyage->id]),
+                        ]) ?>
+                        <div id="zone-confirmation-suppression"></div>
+                    </div>
                 </div>
             <?php elseif (!Yii::$app->user->isGuest): ?>
-                <div class="p-4 rounded-3 border border-2 border-bleu-clair bg-bleu-tres-clair text-bleu-fonce h-100 shadow-sm">
+                <div class="p-4 rounded-3 border border-2 border-bleu-clair bg-bleu-tres-clair text-bleu-fonce h-100 d-flex flex-column">
                     <h2 class="h5 fw-bold text-bleu-fonce mb-3">Réserver ce voyage</h2>
 
                     <?php if ($placesRestantes <= 0): ?>
@@ -150,6 +159,21 @@ $this->params['breadcrumbs'][] = $this->title;
                         </div>
 
                         <?php ActiveForm::end(); ?>
+                    <?php endif; ?>
+                    <?php if ($reservationUtilisateur !== null): ?>
+                        <div class="mt-auto">
+                            <div class="fw-bold text-bleu-fonce mb-1">Votre réservation active</div>
+                            <div class="small text-muted mb-3">
+                                <?= Html::encode($reservationUtilisateur->nbplaceresa) ?> place réservée
+                            </div>
+                            <?= Html::button('Annuler ma réservation', [
+                                'id' => 'btn-supprimer-action',
+                                'class' => 'btn btn-danger w-100 fw-bold',
+                                'data-mode' => 'reservation',
+                                'data-url' => \yii\helpers\Url::to(['site/annuler-reservation', 'id' => $reservationUtilisateur->id]),
+                            ]) ?>
+                            <div id="zone-confirmation-suppression"></div>
+                        </div>
                     <?php endif; ?>
                 </div>
             <?php else: ?>
